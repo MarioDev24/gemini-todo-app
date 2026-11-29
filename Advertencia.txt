@@ -1,2 +1,3 @@
 Sólo para pruebas en servidores VM o Ubuntu multipass
 Para pruebas nginx
+Usado para ejercico de despliegue

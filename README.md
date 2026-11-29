@@ -1,4 +1,5 @@
 # Precaución al usar este código generado por AI
+# Usado para ejercicio de despligue de apps
 
 # TaskFlow — ToDo Multiusuario (Node.js + Express + MySQL)
 

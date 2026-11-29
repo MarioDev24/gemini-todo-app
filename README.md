@@ -1,4 +1,5 @@
-#Precaución al usar este código
+# Precaución al usar este código generado por AI
+
 # TaskFlow — ToDo Multiusuario (Node.js + Express + MySQL)
 
 Aplicación web colaborativa de gestión de tareas diseñada para desplegarse en un servidor **Ubuntu Linux**.

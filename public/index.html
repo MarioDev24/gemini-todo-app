@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow — ToDo Multiusuario con Subtareas y Delegación</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- VISTA DE AUTENTICACIÓN -->
+  <main id="authView" class="auth-shell" hidden>
+    <section class="auth-card" aria-labelledby="authHeading">
+      <div class="brand-header">
+        <span class="brand-mark" aria-hidden="true">✓</span>
+        <div>
+          <h1 id="authHeading">TaskFlow</h1>
+          <p class="subtitle">ToDo colaborativo con subtareas, progreso y delegación</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist" aria-label="Modo de acceso">
+        <button type="button" id="tabLogin" class="tab-btn active" role="tab" aria-selected="true" aria-controls="loginForm">
+          Iniciar sesión
+        </button>
+        <button type="button" id="tabRegister" class="tab-btn" role="tab" aria-selected="false" aria-controls="registerForm">
+          Crear cuenta
+        </button>
+      </div>
+
+      <form id="loginForm" class="auth-form" role="tabpanel" aria-labelledby="tabLogin">
+        <div class="field">
+          <label for="loginIdentifier">Correo electrónico o usuario</label>
+          <span id="loginIdentifierHint" class="hint">Ejemplo: ana@ejemplo.com o ana</span>
+          <input
+            type="text"
+            id="loginIdentifier"
+            name="identifier"
+            autocomplete="username"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="false"
+            enterkeyhint="next"
+            required
+            aria-invalid="false"
+            aria-describedby="loginIdentifierHint"
+            data-error="loginIdentifierError"
+          >
+          <div id="loginIdentifierError" class="error-msg">
+            <span role="img" aria-label="Error">⚠</span> Ingresa tu correo electrónico o nombre de usuario.
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="loginPassword">Contraseña</label>
+          <div class="password-wrap">
+            <input
+              type="password"
+              id="loginPassword"
+              name="password"
+              autocomplete="current-password"
+              enterkeyhint="done"
+              required
+              aria-invalid="false"
+              data-error="loginPasswordError"
+            >
+            <button type="button" class="toggle-password" data-target="loginPassword" aria-label="Mostrar contraseña">
+              Mostrar
+            </button>
+          </div>
+          <div id="loginPasswordError" class="error-msg">
+            <span role="img" aria-label="Error">⚠</span> Ingresa tu contraseña para continuar.
+          </div>
+        </div>
+
+        <p id="loginServerError" class="server-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary btn-full">Iniciar sesión</button>
+      </form>
+
+      <form id="registerForm" class="auth-form" role="tabpanel" aria-labelledby="tabRegister" hidden>
+        <div class="field">
+          <label for="registerName">Nombre completo</label>
+          <input
+            type="text"
+            id="registerName"
+            name="full_name"
+            autocomplete="name"
+            enterkeyhint="next"
+            minlength="2"
+            maxlength="120"
+            required
+            aria-invalid="false"
+            data-error="registerNameError"
+          >
+          <div id="registerNameError" class="error-msg">
+            <span role="img" aria-label="Error">⚠</span> Escribe tu nombre completo (mínimo 2 caracteres).
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="registerEmail">Correo electrónico</label>
+          <span id="registerEmailHint" class="hint">Formato: nombre@empresa.com</span>
+          <input
+            type="email"
+            id="registerEmail"
+            name="email"
+            autocomplete="username"
+            spellcheck="false"
+            enterkeyhint="next"
+            required
+            aria-invalid="false"
+            aria-describedby="registerEmailHint"
+            data-error="registerEmailError"
+          >
+          <div id="registerEmailError" class="error-msg">
+            <span role="img" aria-label="Error">⚠</span> Introduce un correo electrónico válido (ejemplo@dominio.com).
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="registerPassword">Nueva contraseña</label>
+          <span id="registerPasswordRules" class="hint">Mínimo 8 caracteres. Puedes usar el generador de tu navegador.</span>
+          <div class="password-wrap">
+            <input
+              type="password"
+              id="registerPassword"
+              name="password"
+              autocomplete="new-password"
+              enterkeyhint="done"
+              minlength="8"
+              required
+              aria-invalid="false"
+              aria-describedby="registerPasswordRules"
+              data-error="registerPasswordError"
+            >
+            <button type="button" class="toggle-password" data-target="registerPassword" aria-label="Mostrar contraseña">
+              Mostrar
+            </button>
+          </div>
+          <div id="registerPasswordError" class="error-msg">
+            <span role="img" aria-label="Error">⚠</span> La contraseña debe tener al menos 8 caracteres.
+          </div>
+        </div>
+
+        <p id="registerServerError" class="server-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary btn-full">Crear cuenta</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- VISTA PRINCIPAL DE LA APLICACIÓN -->
+  <div id="appView" class="app-shell" hidden>
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-mark" aria-hidden="true">✓</span>
+        <div>
+          <strong class="brand-title">TaskFlow</strong>
+          <span class="brand-sub">ToDo Multiusuario</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="openNewTaskBtn" class="btn btn-primary">+ Nueva tarea</button>
+        <button type="button" id="openLogsBtn" class="btn btn-secondary">Actividad y Logs</button>
+        <div class="user-pill" id="currentUserBadge"></div>
+        <button type="button" id="logoutBtn" class="btn btn-ghost">Salir</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- MÉTRICAS DE PROGRESO -->
+      <section class="stats-grid" aria-label="Resumen de avance">
+        <article class="stat-card stat-highlight">
+          <div class="stat-label">Realización global</div>
+          <div class="stat-value-row">
+            <span class="stat-value" id="statOverallPct">0%</span>
+            <span class="stat-meta" id="statSubtasksRatio">0 / 0 subtareas</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="statOverallBar" style="width: 0%"></div>
+          </div>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-label">Tareas completadas</div>
+          <div class="stat-value" id="statCompletedTasks">0</div>
+          <div class="stat-meta" id="statTotalTasks">de 0 totales</div>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-label">Asignadas a mí</div>
+          <div class="stat-value" id="statAssignedToMe">0</div>
+          <div class="stat-meta">Tareas bajo tu responsabilidad</div>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-label">Delegadas por mí</div>
+          <div class="stat-value" id="statDelegatedByMe">0</div>
+          <div class="stat-meta">Asignadas a otros usuarios</div>
+        </article>
+      </section>
+
+      <!-- FILTROS Y BÚSQUEDA -->
+      <section class="toolbar" aria-label="Filtros de tareas">
+        <div class="filter-pills" role="tablist" aria-label="Filtrar tareas">
+          <button type="button" class="filter-btn active" data-filter="all">Todas</button>
+          <button type="button" class="filter-btn" data-filter="assigned">Asignadas a mí</button>
+          <button type="button" class="filter-btn" data-filter="mine">Mis tareas</button>
+          <button type="button" class="filter-btn" data-filter="delegated">Delegadas por mí</button>
+          <button type="button" class="filter-btn" data-filter="completed">Completadas</button>
+        </div>
+
+        <div class="toolbar-inputs">
+          <select id="priorityFilter" aria-label="Filtrar por prioridad">
+            <option value="">Todas las prioridades</option>
+            <option value="high">Prioridad alta</option>
+            <option value="medium">Prioridad media</option>
+            <option value="low">Prioridad baja</option>
+          </select>
+
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="Buscar tareas o subtareas..."
+            enterkeyhint="search"
+            aria-label="Buscar tareas o subtareas"
+          >
+        </div>
+      </section>
+
+      <!-- LISTA DE TAREAS -->
+      <section id="tasksList" class="tasks-list" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <!-- MODAL: CREAR / EDITAR TAREA -->
+  <dialog id="taskDialog" closedby="any" aria-labelledby="taskDialogTitle">
+    <div class="dialog-header">
+      <h2 id="taskDialogTitle">Nueva tarea</h2>
+      <button type="button" class="icon-btn" data-close-dialog="taskDialog" aria-label="Cerrar diálogo">✕</button>
+    </div>
+    <form id="taskForm" class="dialog-form">
+      <input type="hidden" id="taskIdInput">
+
+      <div class="field">
+        <label for="taskTitleInput">Título de la tarea</label>
+        <input type="text" id="taskTitleInput" name="title" maxlength="200" required aria-invalid="false" data-error="taskTitleError">
+        <div id="taskTitleError" class="error-msg">
+          <span role="img" aria-label="Error">⚠</span> Escribe un título para la tarea.
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="taskDescInput">Descripción (opcional)</label>
+        <textarea id="taskDescInput" name="description" rows="3" placeholder="Detalles, contexto o criterios de aceptación..."></textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label for="taskPriorityInput">Prioridad</label>
+          <select id="taskPriorityInput" name="priority">
+            <option value="low">Baja</option>
+            <option value="medium" selected>Media</option>
+            <option value="high">Alta</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="taskDueDateInput">Fecha límite</label>
+          <input type="date" id="taskDueDateInput" name="due_date">
+        </div>
+      </div>
+
+      <div class="field" id="taskAssigneeField">
+        <label for="taskAssigneeInput">Asignar / delegar a</label>
+        <select id="taskAssigneeInput" name="assigned_to"></select>
+      </div>
+
+      <div class="field" id="initialSubtasksField">
+        <label for="initialSubtasksInput">Subtareas iniciales (una por línea)</label>
+        <span class="hint">Cada línea creará una subtarea independiente para medir el porcentaje de avance.</span>
+        <textarea id="initialSubtasksInput" rows="4" placeholder="Ej.&#10;Definir esquema de base de datos&#10;Configurar servidor Node.js&#10;Probar despliegue en Ubuntu"></textarea>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-close-dialog="taskDialog">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="taskSubmitBtn">Guardar tarea</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: DELEGAR TAREA -->
+  <dialog id="delegateDialog" closedby="any" aria-labelledby="delegateDialogTitle">
+    <div class="dialog-header">
+      <h2 id="delegateDialogTitle">Delegar tarea</h2>
+      <button type="button" class="icon-btn" data-close-dialog="delegateDialog" aria-label="Cerrar diálogo">✕</button>
+    </div>
+    <form id="delegateForm" class="dialog-form">
+      <input type="hidden" id="delegateTaskId">
+      <p class="dialog-context" id="delegateTaskContext"></p>
+
+      <div class="field">
+        <label for="delegateUserSelect">Delegar a usuario</label>
+        <select id="delegateUserSelect" name="to_user_id" required></select>
+      </div>
+
+      <div class="field">
+        <label for="delegateNoteInput">Nota de delegación (opcional)</label>
+        <textarea id="delegateNoteInput" name="note" rows="3" maxlength="300" placeholder="Instrucciones o motivo de la delegación..."></textarea>
+      </div>
+
+      <div class="delegation-history">
+        <h3>Historial de delegaciones</h3>
+        <ul id="delegationHistoryList" class="history-list"></ul>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" data-close-dialog="delegateDialog">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Confirmar delegación</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: REGISTRO DE ACTIVIDAD (LOGGING) -->
+  <dialog id="logsDialog" class="dialog-wide" closedby="any" aria-labelledby="logsDialogTitle">
+    <div class="dialog-header">
+      <h2 id="logsDialogTitle">Registro de actividad de usuarios</h2>
+      <button type="button" class="icon-btn" data-close-dialog="logsDialog" aria-label="Cerrar diálogo">✕</button>
+    </div>
+    <div class="logs-toolbar">
+      <div class="filter-pills">
+        <button type="button" class="filter-btn active" data-log-scope="team">Todo el equipo</button>
+        <button type="button" class="filter-btn" data-log-scope="mine">Solo mi actividad</button>
+      </div>
+      <button type="button" id="refreshLogsBtn" class="btn btn-secondary btn-sm">Actualizar</button>
+    </div>
+    <div id="logsContainer" class="logs-list"></div>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-secondary" data-close-dialog="logsDialog">Cerrar</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

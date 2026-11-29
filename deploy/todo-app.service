@@ -1,0 +1,23 @@
+# Unidad systemd alternativa a PM2 para Ubuntu Linux
+# Copiar a: /etc/systemd/system/gemini-todo-app.service
+# Activar:  sudo systemctl daemon-reload && sudo systemctl enable --now gemini-todo-app
+
+[Unit]
+Description=TaskFlow ToDo Multiusuario (Node.js + MySQL)
+After=network.target mysql.service
+Wants=mysql.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/gemini-todo-app
+EnvironmentFile=/var/www/gemini-todo-app/.env
+ExecStart=/usr/bin/node /var/www/gemini-todo-app/src/server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

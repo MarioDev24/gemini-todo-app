@@ -1,0 +1,17 @@
+Voy a detener el servidor Node.js y verificar que el puerto `3000` quede libre.
+
+Killed task Start TaskFlow Node.js server
+Listed 0 tasks
+Ran verify port 3000 is closed
+
+Listo:
+
+- **Servidor Node.js detenido** y sin tareas en segundo plano (`puerto 3000 libre`).
+- Si también quieres apagar los servicios del sistema (**MySQL** y **Nginx**) y limpiar la configuración temporal de prueba de Nginx, ejecuta esto en tu terminal:
+
+```bash
+sudo rm -f /etc/nginx/sites-enabled/gemini-todo-app-test /etc/nginx/sites-available/gemini-todo-app-test
+sudo systemctl stop nginx mysql
+```
+
+*(Cuando quieras volver a arrancarlos en el futuro: `sudo systemctl start mysql nginx` y `npm start` dentro de la carpeta del proyecto.)*

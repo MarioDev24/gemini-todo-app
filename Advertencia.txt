@@ -1,0 +1,1 @@
+Sólo para pruebas en servidores VM o Ubuntu multipass
